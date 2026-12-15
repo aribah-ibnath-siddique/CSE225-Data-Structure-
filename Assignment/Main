@@ -1,0 +1,354 @@
+#include <iostream>
+#include "GraphType.h"
+#include "HeapType.h"
+#include "PQType.h"
+#include "QueType.h"
+#include "QueTypeLL.h"
+#include "StackType.h"
+#include "StackTypeLL.h"
+#include "TreeType.h"
+
+using namespace std;
+
+
+void EvictOldest(StackType<int> &s)
+{
+    StackType<int> temp;
+
+    while(!s.IsEmpty())
+    {
+        int x= s.Top();
+        s.Pop();
+
+        if(!s.IsEmpty())
+        {
+            temp.Push(x);
+        }
+    }
+
+    while(!temp.IsEmpty())
+    {
+        s.Push(temp.Top());
+        temp.Pop();
+
+    }
+}
+
+void filterInactiveSessions(StackTypeLL<int>& sessionStack, int minDuration)
+{
+    StackTypeLL<int> auxStack;
+    while(!sessionStack.IsEmpty())
+    {
+        int x = sessionStack.Top();
+        sessionStack.Pop();
+
+        if(x>= minDuration)
+            auxStack.Push(x);
+    }
+
+    while(!auxStack.IsEmpty())
+    {
+        sessionStack.Push(auxStack.Top());
+        auxStack.Pop();
+    }
+}
+
+
+bool IsMaxHeap(int elements[], int length)
+{
+    for(int i = 0; i < length / 2; i++)
+    {
+        int leftChild = 2 * i + 1;
+        int rightChild = 2 * i + 2;
+
+        if(elements[i] < elements[leftChild])
+            return false;
+
+        if(rightChild < length &&
+           elements[i] < elements[rightChild])
+            return false;
+    }
+
+    return true;
+}
+
+void reorderQueueByPriority(QueType<int>& printQueue)
+{
+    PQType<int> auxPQ(100);
+    int item;
+
+    // Move items from Queue to Priority Queue
+    while(!printQueue.IsEmpty())
+    {
+        printQueue.Dequeue(item);
+        auxPQ.Enqueue(item);
+    }
+
+    // Move items back from Priority Queue to Queue
+    while(!auxPQ.IsEmpty())
+    {
+        auxPQ.Dequeue(item);
+        printQueue.Enqueue(item);
+    }
+}
+
+
+int CountRange(TreeType <int> &tree,int low, int high)
+{
+    int item;
+    int count = 0;
+    bool finished = false;
+
+    tree.ResetTree(IN_ORDER);
+
+    if(tree.IsEmpty()) return 0;
+    while(!finished)
+    {
+        tree.GetNextItem(item,IN_ORDER,finished);
+        if(!finished)
+        {
+            if(item >= low && item <= high )
+            {
+                count++;
+            }
+        }
+    }
+
+    return count;
+}
+
+double analyzeServerLatencies(TreeType<int>& latencyTree, int& peakLatency)
+{
+    int item;
+    bool finished = false;
+    int count = 0;
+    int sum = 0;
+
+    peakLatency = 0;
+
+    if(latencyTree.IsEmpty())
+    {
+        return 0.0;
+    }
+
+    latencyTree.ResetTree(IN_ORDER);
+    while(!finished)
+    {
+       latencyTree.GetNextItem(item,IN_ORDER,finished);
+
+
+           sum+=item;
+           count++;
+           if(item>peakLatency)
+            peakLatency = item;
+       }
+
+    return (double)sum/count;
+}
+
+int GetOutboundBandwidth(GraphType<char>& graph, char vertex)
+{
+    QueTypeLL<char> adjVertices;
+    char adjVertex;
+    int totalBandWidth = 0;
+
+    graph.GetToVertices(vertex,adjVertices);
+
+    while(!adjVertices.IsEmpty())
+    {
+        adjVertices.Dequeue(adjVertex);
+        totalBandWidth+=graph.WeightIs(vertex,adjVertex);
+    }
+
+    return totalBandWidth;
+}
+
+bool findTransferRoute(GraphType<char>& flightNetwork, char origin, char destination, char& transferHub,int& totalDistance)
+{
+    QueTypeLL<char> adjVertices;
+    char mid;
+    totalDistance = 0;
+    flightNetwork.GetToVertices(origin,adjVertices);
+
+    while(!adjVertices.IsEmpty())
+    {
+        adjVertices.Dequeue(mid);
+        if(flightNetwork.WeightIs(mid,destination)>0)
+        {
+            transferHub = mid;
+            totalDistance = flightNetwork.WeightIs(origin,mid) + flightNetwork.WeightIs(mid,destination);
+            return true;
+        }
+
+    }
+
+    totalDistance = -1;
+    return false;
+
+
+}
+
+
+int main()
+{
+    StackType<int> s;
+
+    s.Push(10);
+    s.Push(20);
+    s.Push(30);
+    s.Push(40);
+
+
+    EvictOldest(s);
+
+    while(!s.IsEmpty())
+    {
+        cout << s.Top() << " ";
+        s.Pop();
+    }
+
+    cout << endl;
+
+    StackTypeLL<int> sessionStack;
+
+    sessionStack.Push(5);
+    sessionStack.Push(45);
+    sessionStack.Push(12);
+    sessionStack.Push(60);
+    sessionStack.Push(8);
+    sessionStack.Push(30);
+
+    int minDuration = 20;
+
+    filterInactiveSessions(sessionStack, minDuration);
+
+    while(!sessionStack.IsEmpty())
+    {
+        cout << sessionStack.Top() << endl;
+        sessionStack.Pop();
+    }
+
+    cout << endl;
+
+    QueType<int> printQueue(8);
+
+    printQueue.Enqueue(25);
+    printQueue.Enqueue(80);
+    printQueue.Enqueue(15);
+    printQueue.Enqueue(95);
+    printQueue.Enqueue(60);
+    printQueue.Enqueue(40);
+
+    reorderQueueByPriority(printQueue);
+
+    int item;
+
+    cout << "Reordered Queue: ";
+
+    while(!printQueue.IsEmpty())
+    {
+        printQueue.Dequeue(item);
+        cout << item << " ";
+    }
+
+    cout << endl;
+
+    TreeType<int> tree;
+    tree.InsertItem(50);
+    tree.InsertItem(30);
+    tree.InsertItem(70);
+    tree.InsertItem(20);
+    tree.InsertItem(40);
+    tree.InsertItem(60);
+    tree.InsertItem(80);
+    tree.InsertItem(35);
+    tree.InsertItem(45);
+
+
+
+    cout << "Tree: ";
+    tree.Print();
+
+    cout << endl;
+
+    cout << "Count in range: " << CountRange(tree,30,65);
+
+
+    cout << endl;
+
+    TreeType<int> latencyTree;
+
+    latencyTree.InsertItem(42);
+    latencyTree.InsertItem(18);
+    latencyTree.InsertItem(65);
+    latencyTree.InsertItem(10);
+    latencyTree.InsertItem(25);
+    latencyTree.InsertItem(55);
+    latencyTree.InsertItem(90);
+    latencyTree.InsertItem(80);
+
+    int peakLatency;
+
+    double average = analyzeServerLatencies(latencyTree, peakLatency);
+
+    cout << "Peak Latency: " << peakLatency << " ms" << endl;
+    cout << "Average Latency: " << average << " ms" << endl;
+
+
+    cout << endl;
+
+
+
+    GraphType<char> graph;
+
+    graph.AddVertex('A');
+    graph.AddVertex('B');
+    graph.AddVertex('C');
+    graph.AddVertex('D');
+
+
+    graph.AddEdge('A','B',40);
+    graph.AddEdge('A','C',25);
+    graph.AddEdge('B','C',50);
+    graph.AddEdge('A', 'D', 15);
+
+
+    cout << "Outbound bandwidth of A: " << GetOutboundBandwidth(graph, 'A') << endl;
+
+    cout << "Outbound bandwidth of D: "<< GetOutboundBandwidth(graph, 'D') << endl;
+
+
+
+    GraphType<char> flightNetwork;
+
+    flightNetwork.AddVertex('P');
+    flightNetwork.AddVertex('Q');
+    flightNetwork.AddVertex('R');
+    flightNetwork.AddVertex('S');
+    flightNetwork.AddVertex('T');
+
+
+    flightNetwork.AddEdge('P', 'Q' , 300 );
+    flightNetwork.AddEdge('P', 'R' ,500 );
+    flightNetwork.AddEdge('Q', 'T' ,450 );
+    flightNetwork.AddEdge('R', 'S' ,200 );
+    flightNetwork.AddEdge('S', 'T' ,150 );
+
+    char transferHub;
+    int totalDistance;
+
+    bool found = findTransferRoute(flightNetwork,'P' , 'T', transferHub, totalDistance);
+
+    if(found)
+    {
+        cout << "Transfer Hub: " << transferHub << endl;
+        cout << "Total Distance: " << totalDistance << endl;
+    }
+
+    else
+{
+    cout << "No transfer route found!" << endl;
+}
+
+    return 0;
+}
